@@ -200,19 +200,35 @@ textarea:focus {
 
 .week-button {
   min-height: 44px;
-  min-width: 270px;
-  padding: 6px 16px;
-  display: grid;
-  place-items: center;
-  gap: 2px;
-  border: 1px solid transparent;
-  background: transparent;
-  font-weight: 650;
+  min-width: 310px;
+  max-width: 440px;
+  padding: 6px 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  border: 1px solid var(--line);
+  background: var(--surface-muted);
+  text-align: left;
 }
 
 .week-button:hover {
-  background: var(--surface-muted);
-  border-color: var(--line);
+  background: var(--surface-strong);
+  border-color: var(--line-strong);
+}
+
+.week-copy {
+  min-width: 0;
+  display: grid;
+  gap: 2px;
+}
+
+.week-copy strong {
+  overflow: hidden;
+  font-size: 13px;
+  font-weight: 740;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .week-scripture {
@@ -264,10 +280,10 @@ textarea:focus {
 .live-band {
   --live-bg: #26312f;
   --live-accent: #a5afab;
-  min-height: 188px;
+  min-height: 236px;
   padding: 22px clamp(20px, 3vw, 46px);
   display: grid;
-  grid-template-columns: minmax(290px, 1.15fr) minmax(390px, 1fr) auto;
+  grid-template-columns: minmax(480px, 1.4fr) minmax(350px, 0.9fr) auto;
   align-items: center;
   gap: clamp(24px, 4vw, 64px);
   background: var(--live-bg);
@@ -296,13 +312,38 @@ textarea:focus {
   --live-accent: #9aa7a2;
 }
 
+.live-glance,
 .live-identity {
   min-width: 0;
 }
 
+.live-glance {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(170px, auto);
+  gap: 14px 22px;
+  align-items: end;
+}
+
+.live-identity {
+  grid-column: 1 / -1;
+}
+
+.live-section-line {
+  min-height: 22px;
+  margin-bottom: 7px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: color-mix(in srgb, var(--live-accent) 82%, white);
+  font-size: 10px;
+  font-weight: 780;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
 .live-identity h2 {
-  max-width: 18ch;
-  font-size: clamp(28px, 3.1vw, 48px);
+  max-width: 25ch;
+  font-size: clamp(31px, 3.35vw, 52px);
   line-height: 1.03;
   letter-spacing: -0.035em;
   text-wrap: balance;
@@ -316,7 +357,7 @@ textarea:focus {
 
 .live-sample {
   display: inline-flex;
-  margin-top: 9px;
+  margin: 0;
   padding: 4px 7px;
   border: 1px solid rgba(255, 255, 255, 0.36);
   border-radius: 999px;
@@ -325,18 +366,54 @@ textarea:focus {
   font-weight: 760;
 }
 
-.live-meta {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 7px 18px;
-  margin-top: 18px;
-  color: rgba(255, 255, 255, 0.86);
-  font-size: 12px;
+.live-assignment,
+.live-cue {
+  min-width: 0;
+  display: grid;
+  gap: 5px;
 }
 
-.live-meta span + span {
-  padding-left: 18px;
-  border-left: 1px solid rgba(255, 255, 255, 0.28);
+.live-assignment > span,
+.live-cue > span {
+  color: rgba(255, 255, 255, 0.67);
+  font-size: 9px;
+  font-weight: 780;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.live-assignment strong {
+  overflow: hidden;
+  color: #ffffff;
+  font-size: clamp(18px, 1.65vw, 25px);
+  line-height: 1.1;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.live-cue {
+  grid-column: 1 / -1;
+  padding: 12px 14px;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  border-radius: 10px;
+  background: rgba(0, 0, 0, 0.12);
+}
+
+.live-cue.has-sign-cue {
+  border-color: color-mix(in srgb, var(--live-accent) 68%, transparent);
+  background: color-mix(in srgb, var(--live-accent) 12%, rgba(0, 0, 0, 0.12));
+}
+
+.live-cue p {
+  display: -webkit-box;
+  overflow: hidden;
+  margin: 0;
+  color: #ffffff;
+  font-size: clamp(14px, 1.2vw, 18px);
+  font-weight: 620;
+  line-height: 1.35;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
 }
 
 .timer-display {
@@ -1091,6 +1168,157 @@ textarea:focus {
   accent-color: var(--focus);
 }
 
+.week-dialog {
+  padding: 18px;
+  display: grid;
+  gap: 16px;
+}
+
+.current-week-summary {
+  min-width: 0;
+  padding: 13px 14px;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  border-radius: 11px;
+  background: var(--surface-muted);
+}
+
+.current-week-summary > div {
+  min-width: 0;
+  display: grid;
+  gap: 3px;
+}
+
+.current-week-summary strong {
+  overflow: hidden;
+  font-size: 13px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.current-week-summary div span {
+  color: var(--ink-soft);
+  font-size: 11px;
+}
+
+.source-status {
+  padding: 5px 8px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--treasures) 12%, var(--surface-raised));
+  color: var(--treasures);
+  font-size: 9px;
+  font-weight: 760;
+}
+
+.source-status.sample {
+  background: color-mix(in srgb, var(--apply) 14%, var(--surface-raised));
+  color: color-mix(in srgb, var(--apply) 86%, var(--ink));
+}
+
+.week-range-controls {
+  display: grid;
+  grid-template-columns: 40px 1fr 40px;
+  align-items: center;
+  gap: 10px;
+}
+
+.week-range-controls > span {
+  color: var(--ink-soft);
+  font-size: 11px;
+  font-weight: 760;
+  letter-spacing: 0.05em;
+  text-align: center;
+  text-transform: uppercase;
+}
+
+.week-options {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 7px;
+}
+
+.week-options button {
+  min-height: 45px;
+  padding: 8px 10px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  border: 1px solid var(--line);
+  background: var(--surface-raised);
+  color: var(--ink-soft);
+  font-size: 11px;
+  text-align: left;
+}
+
+.week-options button:hover,
+.week-options button.selected {
+  border-color: var(--focus);
+  background: color-mix(in srgb, var(--focus) 8%, var(--surface-raised));
+  color: var(--ink);
+}
+
+.week-options button strong {
+  color: var(--focus);
+  font-size: 9px;
+  text-transform: uppercase;
+}
+
+.week-jump {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  gap: 9px;
+}
+
+.week-message {
+  margin: 0;
+  padding: 10px 11px;
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  border-radius: 9px;
+  font-size: 11px;
+  line-height: 1.45;
+}
+
+.week-message.loading {
+  background: var(--surface-muted);
+  color: var(--ink-soft);
+}
+
+.week-message.loading svg {
+  flex: 0 0 auto;
+  animation: week-spin 900ms linear infinite;
+}
+
+.week-message.error {
+  background: color-mix(in srgb, var(--danger) 10%, var(--surface-raised));
+  color: var(--danger);
+}
+
+.week-source-row {
+  padding-top: 2px;
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  color: var(--ink-faint);
+  font-size: 10px;
+  line-height: 1.45;
+}
+
+.week-source-row a {
+  flex: 0 0 auto;
+  color: var(--focus);
+  font-weight: 700;
+}
+
+@keyframes week-spin {
+  to { transform: rotate(360deg); }
+}
+
 .sr-only {
   position: absolute !important;
   width: 1px !important;
@@ -1105,21 +1333,28 @@ textarea:focus {
 
 @media (max-width: 1180px) {
   .app-header {
-    grid-template-columns: 1fr auto;
-  }
-
-  .week-button {
-    display: none;
+    grid-template-columns: minmax(210px, 1fr) minmax(260px, auto) minmax(210px, 1fr);
+    gap: 10px;
   }
 
   .live-band {
-    grid-template-columns: minmax(250px, 1fr) minmax(360px, 1fr) 150px;
-    gap: 26px;
+    grid-template-columns: minmax(0, 1fr) minmax(320px, 0.72fr);
+    gap: 20px 28px;
     padding-inline: 24px;
   }
 
+  .live-glance {
+    grid-row: 1 / span 2;
+  }
+
+  .timer-actions {
+    width: auto;
+    grid-column: 2;
+    grid-template-columns: 1.3fr 1fr 1fr;
+  }
+
   .timer-value {
-    font-size: clamp(48px, 7vw, 76px);
+    font-size: clamp(48px, 6.5vw, 74px);
   }
 
   .workspace {
@@ -1154,19 +1389,31 @@ textarea:focus {
     display: none;
   }
 
+  .brand-block h1 {
+    font-size: 15px;
+  }
+
+  .week-button {
+    min-width: 0;
+  }
+
   .header-button {
     width: 40px;
     padding: 0;
   }
 
   .live-band {
-    min-height: 170px;
+    min-height: 240px;
     padding: 18px;
-    grid-template-columns: minmax(210px, 0.9fr) minmax(330px, 1.1fr);
+    grid-template-columns: minmax(0, 1fr) minmax(280px, 0.82fr);
   }
 
   .live-identity h2 {
-    font-size: 30px;
+    font-size: 32px;
+  }
+
+  .live-glance {
+    gap: 12px;
   }
 
   .timer-actions {
@@ -1201,6 +1448,19 @@ textarea:focus {
     position: relative;
   }
 
+  .week-button {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    width: 100%;
+    max-width: none;
+    min-height: 40px;
+    justify-content: flex-start;
+  }
+
+  .week-button > svg:last-child {
+    margin-left: auto;
+  }
+
   .brand-mark {
     width: 34px;
     height: 34px;
@@ -1220,16 +1480,29 @@ textarea:focus {
     position: sticky;
     top: 0;
     z-index: 12;
-    grid-template-columns: minmax(0, 1fr) auto;
-    gap: 11px 14px;
+    grid-template-columns: minmax(0, 1fr) 142px;
+    gap: 10px 12px;
     border-top-width: 4px;
   }
 
+  .live-glance {
+    grid-row: auto;
+    display: block;
+  }
+
+  .live-section-line {
+    min-height: 0;
+    margin-bottom: 4px;
+    font-size: 7px;
+  }
+
   .live-identity h2 {
+    display: -webkit-box;
     overflow: hidden;
-    font-size: 19px;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    font-size: 20px;
+    line-height: 1.05;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
   }
 
   .live-identity > p {
@@ -1241,13 +1514,32 @@ textarea:focus {
   }
 
   .live-sample {
-    margin-top: 4px;
     padding: 2px 5px;
     font-size: 7px;
   }
 
-  .live-meta {
-    display: none;
+  .live-assignment {
+    margin-top: 8px;
+  }
+
+  .live-assignment > span,
+  .live-cue > span {
+    font-size: 7px;
+  }
+
+  .live-assignment strong {
+    font-size: 13px;
+  }
+
+  .live-cue {
+    margin-top: 8px;
+    padding: 7px 8px;
+    border-radius: 7px;
+  }
+
+  .live-cue p {
+    font-size: 11px;
+    line-height: 1.28;
   }
 
   .timer-display {
@@ -1414,6 +1706,27 @@ textarea:focus {
 
   .people-list {
     grid-template-columns: 1fr;
+  }
+
+  .current-week-summary {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+
+  .source-status {
+    grid-column: 2;
+    justify-self: start;
+  }
+
+  .week-options {
+    grid-template-columns: 1fr;
+  }
+
+  .week-jump {
+    grid-template-columns: 1fr;
+  }
+
+  .week-source-row {
+    display: grid;
   }
 }
 

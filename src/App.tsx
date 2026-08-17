@@ -1,6 +1,10 @@
 import { FormEvent, ReactNode, useEffect, useRef, useState } from 'react'
 import {
+  ArrowLeft,
+  ArrowRight,
   ArrowsClockwise,
+  CalendarBlank,
+  CaretDown,
   CaretRight,
   Check,
   CheckCircle,
@@ -26,6 +30,7 @@ import {
 import { counselPoints, sectionMeta, sectionOrder } from './data'
 import { useMeeting } from './hooks/useMeeting'
 import type { MeetingPart, SectionId } from './types'
+import { addWeeks, formatWeekLabel, normalizeWeekDate } from './workbook'
 
 type MobileView = 'rundown' | 'editor' | 'notes'
 
@@ -50,6 +55,7 @@ function App() {
     currentPart,
     nextPart,
     sync,
+    weekLoad,
     updateMeeting,
     updatePart,
     selectPart,
@@ -58,6 +64,7 @@ function App() {
     finishPart,
     addParticipant,
     removeParticipant,
+    switchWeek,
     signIn,
     signOut,
   } = meetingState
@@ -70,6 +77,7 @@ function App() {
   const [peopleOpen, setPeopleOpen] = useState(false)
   const [syncOpen, setSyncOpen] = useState(false)
   const [settingsOpen, setSettingsOpen] = useState(false)
+  const [weekOpen, setWeekOpen] = useState(false)
 
   useEffect(() => {
     document.documentElement.dataset.theme = theme
@@ -102,9 +110,13 @@ function App() {
           </div>
         </div>
 
-        <button className="week-button" type="button" onClick={() => setSettingsOpen(true)}>
-          <span>{meeting.weekLabel}</span>
-          <span className="week-scripture">{meeting.scripture}{meeting.isSample ? ' | Sample meeting' : ''}</span>
+        <button className="week-button" type="button" onClick={() => setWeekOpen(true)} aria-label={`Change meeting week. Current week: ${meeting.weekLabel}`}>
+          <CalendarBlank size={19} aria-hidden="true" />
+          <span className="week-copy">
+            <strong>{meeting.weekLabel}</strong>
+            <span className="week-scripture">{meeting.scripture}{meeting.isSample ? ' | Sample meeting' : ''}</span>
+          </span>
+          <CaretDown size={16} aria-hidden="true" />
         </button>
 
         <nav className="header-actions" aria-label="Application controls">
@@ -205,8 +217,20 @@ function App() {
           weekDate={meeting.weekDate}
           scripture={meeting.scripture}
           isSample={meeting.isSample}
-          onSave={(values) => updateMeeting((current) => ({ ...current, ...values }))}
+          onSave={(values) => updateMeeting((current) => ({ ...current, ...values, sourceStatus: 'manual', sourceUrl: undefined }))}
           onClose={() => setSettingsOpen(false)}
+        />
+      )}
+      {weekOpen && (
+        <WeekDialog
+          currentWeekDate={meeting.weekDate}
+          currentWeekLabel={meeting.weekLabel}
+          scripture={meeting.scripture}
+          sourceUrl={meeting.sourceUrl}
+          isSample={meeting.isSample}
+          weekLoad={weekLoad}
+          onSelect={switchWeek}
+          onClose={() => setWeekOpen(false)}
         />
       )}
     </div>
@@ -237,15 +261,27 @@ function LiveBand({
         : part.timerStatus === 'finished'
           ? 'Part finished.'
           : 'Timer ready.'
+  const participant = part.participants.join(' & ') || 'Not assigned yet'
+  const cue = part.signNotes.trim() || part.chairmanNotes.trim() || part.subtitle
+  const cueLabel = part.signNotes.trim() ? 'ASL title cue' : part.chairmanNotes.trim() ? 'Chairman cue' : 'Workbook detail'
   return (
     <section className={`live-band ${sectionClass(part.section)}`} aria-label="Current part and timer">
-      <div className="live-identity">
-        <h2>{part.title}</h2>
-        <p>{part.subtitle}</p>
-        {isSample && <span className="live-sample">Sample data</span>}
-        <div className="live-meta">
-          <span>{sectionMeta[part.section].label}</span>
-          {part.participants.length > 0 && <span>{part.participants.join(' & ')}</span>}
+      <div className="live-glance">
+        <div className="live-identity">
+          <div className="live-section-line">
+            <span>{sectionMeta[part.section].label}</span>
+            {isSample && <span className="live-sample">Sample data</span>}
+          </div>
+          <h2>{part.title}</h2>
+          <p>{part.subtitle}</p>
+        </div>
+        <div className="live-assignment">
+          <span>Participant</span>
+          <strong>{participant}</strong>
+        </div>
+        <div className={`live-cue ${part.signNotes.trim() ? 'has-sign-cue' : ''}`}>
+          <span>{cueLabel}</span>
+          <p>{cue}</p>
         </div>
       </div>
 
@@ -380,6 +416,9 @@ function PartEditor({
 }) {
   const counselEligible = part.kind === 'bible-reading' || part.section === 'apply'
   const titleNotesRelevant = ['talk', 'bible-reading', 'student', 'discussion', 'study'].includes(part.kind)
+  const availableCounselPoints = part.counselPoint && !counselPoints.includes(part.counselPoint)
+    ? [part.counselPoint, ...counselPoints]
+    : counselPoints
   const toggleParticipant = (name: string) => {
     const selected = part.participants.includes(name)
     onUpdate({ participants: selected ? part.participants.filter((item) => item !== name) : [...part.participants, name] })
@@ -461,7 +500,7 @@ function PartEditor({
           <label className="field-block">
             <span>Assigned counsel point</span>
             <select value={part.counselPoint} onChange={(event) => onUpdate({ counselPoint: event.target.value })}>
-              {counselPoints.map((point) => <option key={point}>{point}</option>)}
+              {availableCounselPoints.map((point) => <option key={point}>{point}</option>)}
             </select>
           </label>
         )}
@@ -723,6 +762,88 @@ function SyncDialog({
           <button className="primary-button" type="submit"><Cloud size={18} /> Email sign-in link</button>
         </form>
       )}
+    </ModalFrame>
+  )
+}
+
+function WeekDialog({
+  currentWeekDate,
+  currentWeekLabel,
+  scripture,
+  sourceUrl,
+  isSample,
+  weekLoad,
+  onSelect,
+  onClose,
+}: {
+  currentWeekDate: string
+  currentWeekLabel: string
+  scripture: string
+  sourceUrl?: string
+  isSample: boolean
+  weekLoad: ReturnType<typeof useMeeting>['weekLoad']
+  onSelect: (weekDate: string, refresh?: boolean) => Promise<{ error: string | null }>
+  onClose: () => void
+}) {
+  const [anchor, setAnchor] = useState(() => normalizeWeekDate(currentWeekDate || new Date()))
+  const [jumpDate, setJumpDate] = useState(anchor)
+  const choices = Array.from({ length: 7 }, (_item, index) => addWeeks(anchor, index - 3))
+  const loading = weekLoad.status === 'loading'
+
+  const choose = async (weekDate: string, refresh = false) => {
+    const result = await onSelect(weekDate, refresh)
+    if (!result.error) onClose()
+  }
+
+  return (
+    <ModalFrame title="Choose meeting week" onClose={onClose}>
+      <div className="week-dialog">
+        <section className="current-week-summary">
+          <CalendarBlank size={24} aria-hidden="true" />
+          <div>
+            <strong>{currentWeekLabel}</strong>
+            <span>{scripture}</span>
+          </div>
+          <span className={`source-status ${isSample ? 'sample' : ''}`}>{isSample ? 'Sample data' : 'Official workbook'}</span>
+        </section>
+
+        <div className="week-range-controls">
+          <button type="button" className="icon-button" onClick={() => setAnchor(addWeeks(anchor, -7))} aria-label="Show earlier weeks"><ArrowLeft size={18} /></button>
+          <span>Select a week</span>
+          <button type="button" className="icon-button" onClick={() => setAnchor(addWeeks(anchor, 7))} aria-label="Show later weeks"><ArrowRight size={18} /></button>
+        </div>
+
+        <div className="week-options">
+          {choices.map((weekDate) => (
+            <button
+              key={weekDate}
+              type="button"
+              className={weekDate === currentWeekDate ? 'selected' : ''}
+              disabled={loading}
+              onClick={() => void choose(weekDate, isSample && weekDate === currentWeekDate)}
+            >
+              <span>{formatWeekLabel(weekDate)}</span>
+              {weekDate === currentWeekDate && <strong>Current</strong>}
+            </button>
+          ))}
+        </div>
+
+        <form className="week-jump" onSubmit={(event) => { event.preventDefault(); void choose(normalizeWeekDate(jumpDate)) }}>
+          <label className="field-block">
+            <span>Jump to a date</span>
+            <input type="date" value={jumpDate} onChange={(event) => setJumpDate(event.target.value)} />
+          </label>
+          <button type="submit" className="secondary-button" disabled={loading}>Load week</button>
+        </form>
+
+        {loading && <p className="week-message loading"><ArrowsClockwise size={17} /> Loading the official workbook…</p>}
+        {weekLoad.status === 'error' && <p className="week-message error"><WarningCircle size={17} /> {weekLoad.message} Try another week or use Meeting settings to enter it manually.</p>}
+
+        <div className="week-source-row">
+          <span>Your participants and saved weeks stay on this device.</span>
+          {sourceUrl && <a href={sourceUrl} target="_blank" rel="noreferrer">View this week on WOL</a>}
+        </div>
+      </div>
     </ModalFrame>
   )
 }

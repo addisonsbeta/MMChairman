@@ -36,10 +36,18 @@ export interface MeetingDocument {
   weekLabel: string
   weekDate: string
   scripture: string
+  sourceUrl?: string
+  sourceStatus?: 'official' | 'manual'
   currentPartId: string
   participants: string[]
   parts: MeetingPart[]
   updatedAt: string
+}
+
+export interface WeekLoadState {
+  status: 'idle' | 'loading' | 'error'
+  weekDate?: string
+  message?: string
 }
 
 export interface SyncState {

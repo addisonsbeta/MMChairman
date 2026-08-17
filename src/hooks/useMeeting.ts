@@ -2,9 +2,11 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { User } from '@supabase/supabase-js'
 import { defaultMeeting } from '../data'
 import { supabase, supabaseConfigured } from '../lib/supabase'
-import type { MeetingDocument, MeetingPart, SyncState } from '../types'
+import type { MeetingDocument, MeetingPart, SyncState, WeekLoadState } from '../types'
+import { loadWorkbookWeek, meetingFromWorkbook, normalizeWeekDate } from '../workbook'
 
 const STORAGE_KEY = 'chairmans-run-sheet:meeting:v1'
+const WEEK_STORAGE_PREFIX = 'chairmans-run-sheet:week:v2:'
 
 function cloneDefault(): MeetingDocument {
   return JSON.parse(JSON.stringify(defaultMeeting)) as MeetingDocument
@@ -31,12 +33,14 @@ export function useMeeting() {
     authenticated: false,
     status: supabaseConfigured ? 'connecting' : 'local',
   })
+  const [weekLoad, setWeekLoad] = useState<WeekLoadState>({ status: 'idle' })
   const cloudReady = useRef(false)
   const meetingRef = useRef(meeting)
 
   useEffect(() => {
     meetingRef.current = meeting
     localStorage.setItem(STORAGE_KEY, JSON.stringify(meeting))
+    if (meeting.weekDate) localStorage.setItem(`${WEEK_STORAGE_PREFIX}${meeting.weekDate}`, JSON.stringify(meeting))
   }, [meeting])
 
   const stamp = useCallback((next: MeetingDocument) => ({ ...next, updatedAt: new Date().toISOString() }), [])
@@ -134,6 +138,54 @@ export function useMeeting() {
     [updateMeeting],
   )
 
+  const switchWeek = useCallback(async (value: string, refresh = false) => {
+    const weekDate = normalizeWeekDate(value)
+    setWeekLoad({ status: 'loading', weekDate })
+    try {
+      if (!refresh) {
+        let saved: MeetingDocument | null = null
+        const raw = localStorage.getItem(`${WEEK_STORAGE_PREFIX}${weekDate}`)
+        if (raw) {
+          const local = JSON.parse(raw) as MeetingDocument
+          if (local.parts?.length && !local.isSample) saved = local
+        }
+
+        const client = supabase
+        if (client && user) {
+          const { data, error } = await client
+            .from('meeting_documents')
+            .select('data, updated_at')
+            .eq('user_id', user.id)
+            .eq('document_id', weekDate)
+            .maybeSingle()
+          if (error) {
+            setSync({ configured: true, authenticated: true, email: user.email, status: 'error', message: error.message })
+          } else {
+            const cloud = data?.data as MeetingDocument | undefined
+            if (cloud?.parts?.length && (!saved || new Date(cloud.updatedAt).getTime() > new Date(saved.updatedAt).getTime())) {
+              saved = cloud
+            }
+          }
+        }
+
+        if (saved) {
+          setMeeting(saved)
+          setWeekLoad({ status: 'idle', weekDate })
+          return { error: null }
+        }
+      }
+      const workbook = await loadWorkbookWeek(weekDate, refresh)
+      const nextMeeting = meetingFromWorkbook(workbook, meetingRef.current.participants)
+      setMeeting(nextMeeting)
+      setWeekLoad({ status: 'idle', weekDate })
+      return { error: null }
+    } catch (error) {
+      const message = error instanceof Error ? error.message : 'That workbook week could not be loaded.'
+      setWeekLoad({ status: 'error', weekDate, message })
+      return { error: message }
+    }
+  }, [user])
+
   useEffect(() => {
     const running = meeting.parts.find((part) => part.timerStatus === 'running')
     if (!running) return
@@ -182,7 +234,7 @@ export function useMeeting() {
       .from('meeting_documents')
       .select('data, updated_at')
       .eq('user_id', user.id)
-      .eq('document_id', 'primary')
+      .eq('document_id', meetingRef.current.weekDate)
       .maybeSingle()
       .then(async ({ data, error }) => {
         if (!active) return
@@ -197,7 +249,7 @@ export function useMeeting() {
         } else if (!cloud) {
           await client.from('meeting_documents').upsert({
             user_id: user.id,
-            document_id: 'primary',
+            document_id: local.weekDate,
             data: local,
             updated_at: local.updatedAt,
           })
@@ -213,7 +265,11 @@ export function useMeeting() {
         { event: 'UPDATE', schema: 'public', table: 'meeting_documents', filter: `user_id=eq.${user.id}` },
         (payload) => {
           const incoming = payload.new.data as MeetingDocument | undefined
-          if (incoming && new Date(incoming.updatedAt).getTime() > new Date(meetingRef.current.updatedAt).getTime()) {
+          if (
+            incoming
+            && incoming.weekDate === meetingRef.current.weekDate
+            && new Date(incoming.updatedAt).getTime() > new Date(meetingRef.current.updatedAt).getTime()
+          ) {
             setMeeting(incoming)
           }
         },
@@ -234,7 +290,7 @@ export function useMeeting() {
       const current = meetingRef.current
       const { error } = await client.from('meeting_documents').upsert({
         user_id: user.id,
-        document_id: 'primary',
+        document_id: current.weekDate,
         data: current,
         updated_at: current.updatedAt,
       })
@@ -283,6 +339,7 @@ export function useMeeting() {
     currentPart,
     nextPart,
     sync,
+    weekLoad,
     updateMeeting,
     updatePart,
     selectPart,
@@ -291,6 +348,7 @@ export function useMeeting() {
     finishPart,
     addParticipant,
     removeParticipant,
+    switchWeek,
     signIn,
     signOut,
   }
